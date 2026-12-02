@@ -1,0 +1,490 @@
+{
+  "name": "Restaurant Management - Order & Invoice Tracker (Starter)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "7b16d3f7-a66c-4621-93c7-2901248243d6",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67a0d170-0458-4c51-8b15-98a28e4f1635",
+              "name": "restaurantName",
+              "value": "My Restaurant",
+              "type": "string"
+            },
+            {
+              "id": "366d945b-7e23-413a-908f-524d4c2b9768",
+              "name": "orderId",
+              "value": "ORD-1001",
+              "type": "string"
+            },
+            {
+              "id": "fef1919e-e225-4de5-9729-1c83729f991e",
+              "name": "customerName",
+              "value": "Rahul",
+              "type": "string"
+            },
+            {
+              "id": "9133e35b-f5ba-4f77-a95a-015ee57bca3d",
+              "name": "paymentStatus",
+              "value": "Pending",
+              "type": "string"
+            },
+            {
+              "id": "909341d4-2c86-43ee-9087-473c82c7fc11",
+              "name": "orderStatus",
+              "value": "Received",
+              "type": "string"
+            },
+            {
+              "id": "a5619228-468a-4da5-88ea-58d700353e88",
+              "name": "items",
+              "value": "[{\"name\":\"Paneer Tikka\",\"quantity\":2,\"price\":180},{\"name\":\"Cold Coffee\",\"quantity\":1,\"price\":90}]",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "91231b38-511f-4a13-b3e5-54a916bd6542",
+      "name": "Sample Order Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nlet items = input.items;\nif (typeof items === 'string') {\n  try { items = JSON.parse(items); } catch (e) { throw new Error('Items must be a valid JSON array'); }\n}\nif (!Array.isArray(items) || items.length === 0) {\n  throw new Error('Add at least one menu item to the items array');\n}\nconst lineItems = items.map((item, index) => {\n  const quantity = Number(item.quantity);\n  const price = Number(item.price);\n  if (!item.name || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(price) || price < 0) {\n    throw new Error(`Invalid item at row ${index + 1}`);\n  }\n  return {\n    itemName: String(item.name),\n    quantity,\n    unitPrice: price,\n    lineTotal: Math.round(quantity * price * 100) / 100\n  };\n});\nconst subtotal = lineItems.reduce((sum, item) => sum + item.lineTotal, 0);\nconst total = Math.round(subtotal * 100) / 100;\nconst now = new Date();\nconst date = now.toISOString().slice(0, 10);\nconst invoiceNumber = `INV-${date.replace(/-/g, '')}-${String(input.orderId || 'ORDER').replace(/[^a-zA-Z0-9]/g, '').slice(-6)}`;\nreturn [{\n  json: {\n    restaurantName: input.restaurantName || 'My Restaurant',\n    orderId: input.orderId || 'ORD-1001',\n    invoiceNumber,\n    invoiceDate: date,\n    customerName: input.customerName || 'Walk-in Customer',\n    lineItems,\n    subtotal: total,\n    totalAmount: total,\n    paymentStatus: input.paymentStatus || 'Pending',\n    orderStatus: input.orderStatus || 'Received',\n    note: 'Starter workflow: replace Sample Order Input with your form/Sheets data and connect Google Sheets/Drive/Gmail nodes to persist and send invoices.'\n  }\n}];"
+      },
+      "id": "c000eba1-db2c-49a4-ae6c-50a0c060992c",
+      "name": "Calculate Order & Invoice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "18wk9qrouLlinE2hsLafaX0La4bHLemdowKl5oqNu6_g",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18wk9qrouLlinE2hsLafaX0La4bHLemdowKl5oqNu6_g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 826713403,
+          "mode": "list",
+          "cachedResultName": "Sheet5",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18wk9qrouLlinE2hsLafaX0La4bHLemdowKl5oqNu6_g/edit#gid=826713403"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "col_1",
+              "displayName": "col_1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer",
+              "displayName": "Customer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Items",
+              "displayName": "Items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Payment",
+              "displayName": "Payment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        912,
+        0
+      ],
+      "id": "cd911fd7-c69a-4483-beab-e260d17bc7d0",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "RyKnlzIYH4mRml6u",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "18wk9qrouLlinE2hsLafaX0La4bHLemdowKl5oqNu6_g",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18wk9qrouLlinE2hsLafaX0La4bHLemdowKl5oqNu6_g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1150885844,
+          "mode": "list",
+          "cachedResultName": "Sheet2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18wk9qrouLlinE2hsLafaX0La4bHLemdowKl5oqNu6_g/edit#gid=1150885844"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        688,
+        0
+      ],
+      "id": "0b784de0-9ad1-471d-87cc-60814f7786fa",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "RyKnlzIYH4mRml6u",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "folderId": "1NBUvFQiLAzM3JlanRz_PSDn-x6re2Hdc",
+        "title": "={{ $json.Customer }}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "39991041-2dc0-412f-9329-032be6e68d06",
+      "name": "Create a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "b6KdBxDna2uLuhp2",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "18wk9qrouLlinE2hsLafaX0La4bHLemdowKl5oqNu6_g",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18wk9qrouLlinE2hsLafaX0La4bHLemdowKl5oqNu6_g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1843928431,
+          "mode": "list",
+          "cachedResultName": "Sheet6",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18wk9qrouLlinE2hsLafaX0La4bHLemdowKl5oqNu6_g/edit#gid=1843928431"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.id }}",
+            "A": "={{ $json.kind }}",
+            "B": "={{ $json.mimeType }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "A",
+              "displayName": "A",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "B",
+              "displayName": "B",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "C",
+              "displayName": "C",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "D",
+              "displayName": "D",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "E",
+              "displayName": "E",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "F",
+              "displayName": "F",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "G",
+              "displayName": "G",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mimeType",
+              "displayName": "mimeType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1360,
+        0
+      ],
+      "id": "82bad394-b70b-4969-b194-e0e8414088d2",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "RyKnlzIYH4mRml6u",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sample Order Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Order Input": {
+      "main": [
+        [
+          {
+            "node": "Calculate Order & Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Order & Invoice": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Create a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a document": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2a1e0148-7427-45fd-95e0-163cac51fbce",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9bb2ab1a49ba4c0e99e4ae77b8db58c1d20e1956a20674e9e0f719996a88fe56"
+  },
+  "nodeGroups": [],
+  "id": "f1mVwTtULVF9Eza2",
+  "tags": []
+}
